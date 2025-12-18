@@ -13,6 +13,7 @@ Provide AI-powered sustainability insights
 Promote awareness about carbon footprint and environmental impact
 
 🔌 Hardware Components
+
 1️⃣ Arduino UNO
 
 Arduino UNO is a microcontroller board based on the ATmega328P. It acts as the central controller that reads analog data from the gas sensor and sends it to the computer via serial communication.
@@ -36,6 +37,7 @@ High sensitivity
 Widely used in air quality monitoring
 
 💻 Software Components
+
 🔹 Arduino Firmware
 The Arduino continuously reads analog values from the MQ-135 sensor and sends formatted readings over the serial port.
 
