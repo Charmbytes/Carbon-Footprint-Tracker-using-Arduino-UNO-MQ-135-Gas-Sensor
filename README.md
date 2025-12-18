@@ -1,4 +1,5 @@
 🌍 Carbon Footprint Tracker using Arduino UNO & MQ-135 Gas Sensor
+
 📌 Project Overview
 The Carbon Footprint Tracker is an end-to-end IoT and Web-based system designed to measure, analyze, and visualize air quality and carbon emissions in real time. The project integrates Arduino hardware, gas sensors, Python-based data logging, and a modern web dashboard with AI chatbot support to promote environmental awareness and sustainability.
 This system collects real-time air quality data using an MQ-135 gas sensor connected to an Arduino UNO, processes the data on a computer using Python, and visualizes the results through interactive dashboards and charts. Additionally, an AI chatbot is integrated to provide insights and sustainability guidance.
