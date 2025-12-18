@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carbon Footprint Dashboard</title>
+  <button onclick="window.location.href='index.html'">Back to Home</button>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',sans-serif;background:#000;color:#fff;height:100vh;overflow:hidden;}
+
+    canvas#particleCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;}
+
+    /* Upload Screen */
+    .upload-section{
+      display:flex;justify-content:center;align-items:center;
+      flex-direction:column;height:100vh;text-align:center;
+    }
+    .upload-section h1{
+      font-size:2.5rem;margin-bottom:20px;
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      animation:pulse 3s infinite;
+    }
+    input[type="file"]{
+      margin:15px 0;padding:10px;border:none;background:#111;color:#fff;border-radius:8px;
+    }
+    button{
+      padding:12px 24px;border:none;border-radius:25px;
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      font-weight:bold;color:#000;cursor:pointer;
+      transition:0.3s;
+    }
+    button:hover{opacity:0.9;transform:scale(1.05);}
+    button {
+      padding:12px 20px;
+      border:none;
+      border-radius:25px;
+      font-weight:bold;
+      cursor:pointer;
+      background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee);
+      color:#000;
+      transition:0.3s;
+    }
+
+    button:hover {
+      transform:scale(1.05);
+      opacity:0.9;
+      box-shadow:0 0 15px rgba(168,85,247,0.6);
+    }
+
+
+    /* Dashboard */
+    .dashboard{display:none;height:100vh;overflow:auto;padding:20px;}
+    .dashboard h2{
+      text-align:center;font-size:2rem;margin-bottom:20px;
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+
+    /* KPI Cards */
+    .cards{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:15px;margin-bottom:30px;
+    }
+    .card{
+      background:#111;padding:20px;border-radius:15px;border:1px solid #222;
+      text-align:center;transition:0.3s;
+    }
+    .card:hover{box-shadow:0 0 15px rgba(168,85,247,0.6);}
+    .card h3{color:#bbb;margin-bottom:10px;}
+    .card p{font-size:1.4rem;font-weight:bold;}
+
+    /* Charts Grid */
+    .charts-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+      gap:20px;margin-bottom:30px;
+    }
+    .chart-box{
+      background:#111;padding:15px;border-radius:15px;border:1px solid #222;
+    }
+
+    /* Table */
+    .table-container{background:#111;padding:15px;border-radius:15px;border:1px solid #222;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px;border:1px solid #222;text-align:left;color:#bbb;}
+    th{
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      color:#000;
+    }
+
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- Upload Section -->
+  <div class="upload-section" id="uploadSection">
+    <h1>Upload Your Excel File</h1>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+    <button onclick="loadFile()">Generate Dashboard</button>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dashboard" id="dashboard">
+    <h2>Carbon Footprint Dashboard</h2>
+
+    <!-- KPI Cards -->
+    <div class="cards">
+      <div class="card"><h3>Emissions Today</h3><p id="todayVal">0</p></div>
+      <div class="card"><h3>Monthly Avg</h3><p id="avgVal">0</p></div>
+      <div class="card"><h3>Total Records</h3><p id="countVal">0</p></div>
+      <div class="card"><h3>Highest Source</h3><p id="maxVal">-</p></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-box"><canvas id="barChart"></canvas></div>
+      <div class="chart-box"><canvas id="lineChart"></canvas></div>
+      <div class="chart-box"><canvas id="pieChart"></canvas></div>
+      <div class="chart-box"><canvas id="doughnutChart"></canvas></div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-container">
+      <table id="dataTable">
+        <thead><tr><th>Date</th><th>Source</th><th>Emissions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+let barChart,lineChart,pieChart,doughnutChart;
+
+function loadFile(){
+  const file=document.getElementById("fileInput").files[0];
+  if(!file){alert("Please select an Excel file!");return;}
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const data=new Uint8Array(e.target.result);
+    const workbook=XLSX.read(data,{type:'array'});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
+    const json=XLSX.utils.sheet_to_json(sheet);
+    if(json.length===0){alert("No data found.");return;}
+    generateDashboard(json);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function generateDashboard(json){
+  document.getElementById("uploadSection").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+
+  // Fill Table
+  const tbody=document.querySelector("#dataTable tbody");
+  tbody.innerHTML="";
+  json.forEach(r=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r.Date||""}</td><td>${r.Source||""}</td><td>${r.Emissions||0}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // KPIs
+  let total=json.reduce((s,r)=>s+(+r.Emissions||0),0);
+  let max=json.reduce((a,b)=> (a.Emissions||0)>(b.Emissions||0)?a:b);
+  document.getElementById("countVal").innerText=json.length;
+  document.getElementById("avgVal").innerText=(total/json.length).toFixed(2);
+  document.getElementById("todayVal").innerText=json[json.length-1]?.Emissions||0;
+  document.getElementById("maxVal").innerText=max.Source||"-";
+
+  // Chart Data
+  let labels=json.map(r=>r.Source);
+  let values=json.map(r=>r.Emissions);
+
+  if(barChart) barChart.destroy();
+  if(lineChart) lineChart.destroy();
+  if(pieChart) pieChart.destroy();
+  if(doughnutChart) doughnutChart.destroy();
+
+  barChart=new Chart(document.getElementById("barChart"),{
+    type:"bar",
+    data:{labels,datasets:[{label:"Emissions",data:values,backgroundColor:"#3b82f6"}]}
+  });
+  lineChart=new Chart(document.getElementById("lineChart"),{
+    type:"line",
+    data:{labels,datasets:[{label:"Trend",data:values,borderColor:"#22d3ee",fill:true,backgroundColor:"rgba(34,211,238,0.2)"}]}
+  });
+  pieChart=new Chart(document.getElementById("pieChart"),{
+    type:"pie",
+    data:{labels,datasets:[{data:values,backgroundColor:["#a855f7","#3b82f6","#22d3ee","#f97316"]}]}
+  });
+  doughnutChart=new Chart(document.getElementById("doughnutChart"),{
+    type:"doughnut",
+    data:{labels,datasets:[{data:values,backgroundColor:["#a855f7","#3b82f6","#22d3ee","#10b981"]}]}
+  });
+}
+
+// Particle Background
+const canvas=document.getElementById("particleCanvas");
+const ctx=canvas.getContext("2d");
+let particlesArray;
+function initParticles(){
+  particlesArray=[];
+  for(let i=0;i<80;i++){
+    particlesArray.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      size:Math.random()*3+1,
+      speedX:(Math.random()-0.5)*1.5,
+      speedY:(Math.random()-0.5)*1.5,
+      color:`rgba(168,85,247,${Math.random()})`
+    });
+  }
+}
+function animateParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particlesArray.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle=p.color;
+    ctx.fill();
+    p.x+=p.speedX;
+    p.y+=p.speedY;
+    if(p.x<0||p.x>canvas.width) p.speedX*=-1;
+    if(p.y<0||p.y>canvas.height) p.speedY*=-1;
+  });
+  requestAnimationFrame(animateParticles);
+}
+function resizeCanvas(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  initParticles();
+}
+window.addEventListener("resize",resizeCanvas);
+resizeCanvas();
+animateParticles();
+</script>
+</body>
+</html>

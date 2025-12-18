@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arduino Sensor Dashboard</title>
+  <button onclick="window.location.href='index.html'">Back to Home</button>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',sans-serif;background:#000;color:#fff;height:100vh;overflow:auto;}
+
+    h2{
+      text-align:center;font-size:2rem;margin:20px 0;
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+ button {
+      padding:12px 20px;
+      border:none;
+      border-radius:25px;
+      font-weight:bold;
+      cursor:pointer;
+      background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee);
+      color:#000;
+      transition:0.3s;
+    }
+
+    button:hover {
+      transform:scale(1.05);
+      opacity:0.9;
+      box-shadow:0 0 15px rgba(168,85,247,0.6);
+    }
+    .dashboard{padding:20px;}
+    .charts-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+      gap:20px;margin-bottom:30px;
+    }
+    .chart-box{
+      background:#111;padding:15px;border-radius:15px;border:1px solid #222;
+    }
+
+    .table-container{background:#111;padding:15px;border-radius:15px;border:1px solid #222;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px;border:1px solid #222;text-align:center;color:#bbb;}
+    th{
+      background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+      color:#000;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <h2>Arduino Sensor Dashboard</h2>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-box"><canvas id="liveChart"></canvas></div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-container">
+      <table id="sensorTable">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Approx. PPM</th>
+            <th>MQ135 Raw</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+let liveChart;
+let lastDataLength = 0;
+
+async function loadSensorData() {
+  try {
+    const response = await fetch('sensor_data_2.json?_=' + new Date().getTime()); 
+    // cache-busting parameter ensures latest file is fetched
+    const data = await response.json();
+
+    // Keep only the latest 15 logs
+    const recent = data.slice(-15);
+
+    // Update table
+    const tableBody = document.querySelector("#sensorTable tbody");
+    tableBody.innerHTML = "";
+    recent.forEach(entry => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${entry.timestamp}</td>
+        <td>${entry.approx_ppm}</td>
+        <td>${entry.mq135_raw}</td>
+      `;
+      tableBody.appendChild(tr);
+    });
+
+    // Prepare chart data
+    const labels = recent.map(e => e.timestamp);
+    const approxPPM = recent.map(e => e.approx_ppm);
+    const mq135Raw = recent.map(e => e.mq135_raw);
+
+    // If chart exists, just update data instead of recreating
+    if (liveChart) {
+      liveChart.data.labels = labels;
+      liveChart.data.datasets[0].data = approxPPM;
+      liveChart.data.datasets[1].data = mq135Raw;
+      liveChart.update();
+    } else {
+      // Create chart on first load
+      liveChart = new Chart(document.getElementById("liveChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Approx. PPM",
+              data: approxPPM,
+              borderColor: "#22d3ee",
+              backgroundColor: "rgba(34,211,238,0.2)",
+              fill: true,
+              tension: 1.0
+            },
+            {
+              label: "MQ135 Raw",
+              data: mq135Raw,
+              borderColor: "#a855f7",
+              backgroundColor: "rgba(168,85,247,0.2)",
+              fill: true,
+              tension: 1.0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: "#fff" } }
+          },
+          scales: {
+            x: { ticks: { color: "#bbb" } },
+            y: { ticks: { color: "#bbb" } }
+          }
+        }
+      });
+    }
+
+  } catch (err) {
+    console.error("Error loading sensor data:", err);
+  }
+}
+
+// Initial load and auto-refresh
+window.onload = loadSensorData;
+setInterval(loadSensorData, 1000);
+</script>
+</body>
+</html>

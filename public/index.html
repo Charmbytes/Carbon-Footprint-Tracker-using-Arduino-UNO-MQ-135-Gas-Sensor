@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Footprint Tracker</title>
+<style>
+  /* Reset & General */
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI', sans-serif; background:#000; color:#fff; scroll-behavior:smooth; overflow-x:hidden; line-height:1.8; }
+  section { padding:100px 20px; text-align:center; position:relative; }
+
+  /* Navbar */
+  nav { position:fixed; top:0; left:0; width:100%; display:flex; justify-content:center; gap:40px; background: rgba(0,0,0,0.8); padding:15px 0; z-index:1000; backdrop-filter: blur(5px);}
+  nav a { color:#fff; text-decoration:none; font-weight:bold; font-size:1.1rem; transition:0.3s; }
+  nav a:hover { background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+  /* Hero Section */
+  .hero { min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; overflow:hidden; }
+  .hero h1 { font-size:6rem; font-weight:800; background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:2px; }
+  .hero p { font-size:1.3rem; max-width:600px; margin-top:20px; opacity:0; transform:translateY(20px); transition:1s ease-out; color:#ddd; }
+  .hero .btn { margin-top:40px; padding:16px 40px; border:none; border-radius:30px; font-size:1.2rem; font-weight:bold; cursor:pointer; color:#000; background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee); box-shadow:0 0 15px rgba(168,85,247,0.5); transition: all 0.3s ease; opacity:0; transform:translateY(20px); }
+  .hero .btn:hover { opacity:0.95; transform:scale(1.07); box-shadow:0 0 25px rgba(168,85,247,0.8); }
+
+  /* Carbon Tracker Icon (Hero Section) */
+  .carbon-icon { position: relative; margin-top: 40px; display: flex; justify-content: center; align-items: center; }
+  .carbon-icon img { width: 240px; filter: drop-shadow(0 0 20px rgba(168,85,247,0.7)); animation: float 3s ease-in-out infinite; }
+
+  .smoke {
+    position: absolute;
+    top: -40px;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle, rgba(168,85,247,0.5) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: smoke 4s infinite;
+    opacity: 0.7;
+  }
+
+  @keyframes smoke {
+    0% { transform: translateY(0) scale(0.8); opacity: 0.6; }
+    50% { transform: translateY(-40px) scale(1.3); opacity: 0.3; }
+    100% { transform: translateY(-80px) scale(1.8); opacity: 0; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .fade-in { opacity:1 !important; transform:translateY(0) !important; }
+
+  section h2 { font-size:3rem; margin-bottom:20px; background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-weight:700; letter-spacing:1px; position:relative; }
+  section h2::after { content:""; display:block; margin:15px auto 0 auto; width:80px; height:3px; background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee); border-radius:2px; }
+
+  .about p { max-width:600px; margin:20px auto 0 auto; color:#ddd; font-size:1.1rem; }
+
+  /* --- SERVICES GRID --- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 30px;
+    max-width: 1000px;
+    margin: 50px auto 0 auto;
+    justify-items: center;
+  }
+
+  .card {
+    background:#111;
+    padding:35px 25px;
+    border-radius:18px;
+    border:1px solid #222;
+    transition: transform 0.5s, box-shadow 0.5s, border 0.5s;
+    opacity:0;
+    transform:translateY(30px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    width:100%;
+    max-width:450px;
+  }
+
+  .card:hover {
+    transform: translateY(-12px) scale(1.02);
+    border:1px solid #a855f7;
+    box-shadow:0 0 20px rgba(168,85,247,0.4);
+  }
+
+  .card img { width:70px; margin-bottom:20px; }
+  .card h3 { margin-bottom:15px; font-size:1.6rem; font-weight:600; }
+  .card p { color:#bbb; font-size:1.05rem; line-height:1.6; margin-bottom:20px; }
+
+  .card button {
+    padding:10px 25px;
+    border:none;
+    border-radius:25px;
+    font-weight:bold;
+    cursor:pointer;
+    background: linear-gradient(90deg, #a855f7, #3b82f6);
+    color:#fff;
+    box-shadow:0 0 15px rgba(168,85,247,0.5);
+    transition: all 0.3s ease;
+  }
+  .card button:hover { box-shadow:0 0 25px rgba(168,85,247,0.8); transform:scale(1.05); }
+
+  footer { padding:25px; border-top:1px solid #222; text-align:center; color:#666; font-size:0.95rem; }
+
+  section { scroll-margin-top:80px; }
+
+  @media (max-width: 768px) {
+    .hero h1 { font-size:3.5rem; }
+    section h2 { font-size:2rem; }
+    .hero p { font-size:1.1rem; }
+    .cards { grid-template-columns: 1fr; }
+  }
+
+  canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; }
+
+  /* 🔵 New CO₂ Rotating Logo */
+  .circle-container {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto;
+  }
+
+  .circle-text {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    animation: rotate 14s linear infinite;
+  }
+
+  .circle-text span {
+    position: absolute;
+    left: 50%;
+    transform-origin: 0 130px;
+    font-size: 14px;
+    color: #a7d7ff;
+    letter-spacing: 2px;
+    text-shadow: 0 0 6px #57a9ec, 0 0 12px #57a9ec, 0 0 20px #2d81c9;
+  }
+
+  @keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .center-text {
+    font-size: 52px;
+    font-weight: 800;
+    color: #e9f6ff;
+    text-shadow: 0 0 25px #57a9ec, 0 0 45px #57a9ec, 0 0 65px #2d81c9;
+    animation: pulse 3s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); text-shadow: 0 0 25px #57a9ec, 0 0 45px #57a9ec; }
+    50% { transform: scale(1.05); text-shadow: 0 0 45px #2d81c9, 0 0 75px #57a9ec; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<!-- Navbar -->
+<nav>
+  <a href="#home">Home</a>
+  <a href="#about">About</a>
+  <a href="#services">Services</a>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero" id="home">
+  <h1>Carbon Footprint Tracker</h1>
+  <p>Track your carbon footprint in real-time and take control of your environmental impact.</p>
+
+  <div class="carbon-icon">
+    <img src="earth.png" alt="Carbon Tracker Icon">
+    <div class="smoke" style="animation-delay: 0s;"></div>
+    <div class="smoke" style="animation-delay: 1s;"></div>
+    <div class="smoke" style="animation-delay: 2s;"></div>
+  </div>
+
+  <button class="btn" onclick="scrollToSection('about')">Get Started</button>
+</section>
+
+<!-- 🌍 About Section with new CO2 Logo -->
+<section class="about" id="about" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:50px; background: linear-gradient(135deg, #0a0a0a, #111); padding:100px 20px;">
+  
+  <div style="flex:1; min-width:250px; max-width:500px; text-align:left;">
+    <h2>About Us</h2>
+    <p>
+      Our mission is to empower individuals and organizations with tools to monitor, understand, 
+      and reduce their carbon footprint. By combining sensor data with real-time analytics, 
+      we make sustainability simple, insightful, and actionable.
+    </p>
+  </div>
+
+  <!-- New Animated CO₂ Tracker Logo -->
+  <div style="flex:1; min-width:250px; max-width:400px; text-align:center;">
+    <div class="circle-container">
+      <div class="circle-text" id="circle-text"></div>
+      <div class="center-text">CO₂</div>
+    </div>
+  </div>
+</section>
+
+<!-- Services Section -->
+<section class="services" id="services" style="background:#0a0a0a; padding:100px 20px;">
+  <h2>Our Services</h2>
+  <div class="cards">
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/70/ffffff/speed.png" alt="Tracking Icon">
+      <h3>Personal CO₂ Tracker</h3>
+      <p>Monitor your personal emissions in real-time with sensor integration.</p>
+      <button onclick="window.location.href='pt.html'">Open Tracker</button>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/70/ffffff/combo-chart.png" alt="Analytics Icon">
+      <h3>Real-Time Dashboard</h3>
+      <p>Visualize and analyze your carbon usage with interactive charts and graphs.</p>
+      <button onclick="window.location.href='dashboard_1.html'">Open Real-Time Dashboard</button>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/70/ffffff/light-on.png" alt="Insights Icon">
+      <h3>Sustainability Insights</h3>
+      <p>Get personalized recommendations to make eco-friendly choices every day.</p>
+      <button onclick="window.location.href='ai.html'">Open AI</button>
+    </div>
+
+    <div class="card">
+      <img src="https://img.icons8.com/ios-filled/70/ffffff/leaf.png" alt="Carbon Analysis Icon">
+      <h3>Analyze Your Carbon Footprint</h3>
+      <p>Dive deeper into your carbon data, identify high-impact areas, and track your progress toward sustainability goals.</p>
+      <button onclick="window.location.href='dashboard.html'">Open Dashboard</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  © 2025 Carbon Footprint Tracker. All Rights Reserved.
+</footer>
+
+<script>
+  function scrollToSection(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Fade animation on scroll
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.classList.add('fade-in');
+      }
+    });
+  }, { threshold: 0.2 });
+
+  document.querySelectorAll('.hero p, .hero .btn, .about h2, .about p, .services h2, .card').forEach(el => observer.observe(el));
+
+  // Particle Background
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  let particlesArray;
+  function initParticles(){
+    particlesArray = [];
+    const numberOfParticles = 80;
+    for(let i=0;i<numberOfParticles;i++){
+      particlesArray.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        size: Math.random()*3 + 1,
+        speedX: (Math.random()-0.5)*1.5,
+        speedY: (Math.random()-0.5)*1.5,
+        color: `rgba(168,85,247,${Math.random()})`
+      });
+    }
+  }
+
+  function animateParticles(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particlesArray.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      p.x += p.speedX;
+      p.y += p.speedY;
+      if(p.x<0||p.x>canvas.width)p.speedX*=-1;
+      if(p.y<0||p.y>canvas.height)p.speedY*=-1;
+    });
+    requestAnimationFrame(animateParticles);
+  }
+
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    initParticles();
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  animateParticles();
+
+  // CO₂ circle animation
+  const text = " • Monitor • Reduce • Track • Your Carbon Emissions • ";
+  const circle = document.getElementById("circle-text");
+  for (let i = 0; i < text.length; i++) {
+    const span = document.createElement("span");
+    span.innerText = text[i];
+    span.style.transform = `rotate(${i * (360 / text.length)}deg)`;
+    circle.appendChild(span);
+  }
+</script>
+</body>
+</html>

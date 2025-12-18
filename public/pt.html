@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CO₂ Tracker - Enhanced Dashboard</title>
+ <button onclick="window.location.href='index.html'">Back to Home</button>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:'Segoe UI', sans-serif;
+  background:#000; color:#fff;
+  overflow-x:hidden;
+}
+button {
+      padding:12px 20px;
+      border:none;
+      border-radius:25px;
+      font-weight:bold;
+      cursor:pointer;
+      background: linear-gradient(90deg, #a855f7, #3b82f6, #22d3ee);
+      color:#000;
+      transition:0.3s;
+    }
+
+    button:hover {
+      transform:scale(1.05);
+      opacity:0.9;
+      box-shadow:0 0 15px rgba(168,85,247,0.6);
+    }
+
+h1, h2 {
+  background: linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  margin-bottom:12px; text-align:center;
+}
+.dashboard {
+  max-width:1200px; margin:30px auto; padding:20px;
+  display:grid; grid-template-columns:2fr 1fr; gap:25px;
+}
+.left-panel, .right-panel { display:flex; flex-direction:column; gap:20px; }
+.bottom-panel {
+  max-width:1200px; margin:20px auto;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px;
+}
+.card {
+  background:#111; padding:22px 18px; border-radius:15px; border:1px solid #222;
+  box-shadow:0 0 20px rgba(168,85,247,0.2); transition:transform 0.3s, box-shadow 0.3s;
+}
+.card:hover { transform:translateY(-3px); box-shadow:0 0 25px rgba(59,130,246,0.6); }
+select, input {
+  padding:10px; width:100%; border-radius:8px; border:none; text-align:center; font-size:15px; margin-bottom:10px;
+}
+button {
+  margin-top:8px; padding:10px 20px; border:none; border-radius:20px;
+  background:linear-gradient(90deg,#a855f7,#3b82f6,#22d3ee); color:#000; font-weight:bold; font-size:14px;
+  cursor:pointer; transition:transform 0.3s, opacity 0.3s;
+}
+button:hover { opacity:0.9; transform:scale(1.05); }
+.output-value { font-size:2.5rem; font-weight:bold; margin-top:10px; text-align:center; }
+.emoji { font-size:3.5rem; margin:12px 0; animation:pulse 2s infinite; text-align:center; }
+.suggestion {
+  font-size:1rem; color:#bbb; background:#0a0a0a; padding:16px; border-radius:12px;
+  border:1px solid #222; text-align:center;
+}
+@keyframes pulse { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.1);} }
+#chartWrapper { height:350px; max-width:700px; margin:auto; }
+#co2Chart { max-height:350px; }
+ul { list-style:none; padding:0; margin-top:10px; color:#bbb; }
+ul li { margin:5px 0; font-size:14px; }
+canvas.bg { position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; }
+</style>
+</head>
+<body>
+
+<canvas id="particleCanvas" class="bg"></canvas>
+<h1>🌍 CO₂ Tracker Dashboard</h1>
+
+<!-- Main Split Layout -->
+<div class="dashboard">
+  <!-- Left Panel -->
+  <div class="left-panel">
+    <div class="card">
+      <h2>Total CO₂ Output</h2>
+      <div id="outputValue" class="output-value">-- kg CO₂</div>
+    </div>
+
+    <div class="card">
+      <h2>Your CO₂ Breakdown</h2>
+      <div id="chartWrapper"><canvas id="co2Chart"></canvas></div>
+      <button onclick="toggleChart()">Toggle Pie/Line</button>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="right-panel">
+    <div class="card">
+      <h2>Enter Your Activity</h2>
+      <select id="category">
+        <option value="Transport">🚗 Transport</option>
+        <option value="Electricity">⚡ Electricity</option>
+        <option value="Food">🍔 Food</option>
+        <option value="Lifestyle">🛒 Lifestyle</option>
+      </select>
+
+      <div id="inputFields"></div>
+      <button onclick="calculateCO2()">Submit</button>
+      <button onclick="resetTracker()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Panel -->
+<div class="bottom-panel">
+  <div class="card">
+    <h2>Feedback</h2>
+    <div id="emoji" class="emoji">🤔</div>
+    <div id="emojiText" style="text-align:center;">Waiting for input...</div>
+  </div>
+
+  <div class="card suggestion" id="suggestion">
+    Enter details to see suggestions.
+  </div>
+
+  <div class="card">
+    <h2>📜 Entry History</h2>
+    <ul id="historyList"></ul>
+  </div>
+
+   <div class="card">
+    <h2>💡 AI Suggestions</h2>
+    <p id="aiText">Want personalized tips to reduce your footprint?</p>
+
+    <!-- ✅ Added AI Code Link with Robot Emoji -->
+    <div style="text-align:center; margin-top:15px;">
+      <a href="ai.html" target="_blank" 
+         style="text-decoration:none; color:#57a9ec; font-weight:bold; font-size:16px; display:inline-flex; align-items:center; gap:8px;">
+        🤖 Open AI Code
+      </a>
+    </div>
+  </div>
+
+
+<script>
+const factors = {
+  Transport: { car:0.12, bus:0.05, train:0.04, flight:0.25, bike:0.01 },
+  Electricity: { grid:0.5, renewable:0.05 },
+  Food: { beef:27, chicken:6.9, vegetables:2, dairy:5, grains:3, snacks:4 },
+  Lifestyle: { clothes:20, electronics:200, travel:50, subscriptions:10, gadgets:30 }
+};
+
+let co2Data = { Transport:0, Electricity:0, Food:0, Lifestyle:0 };
+let history = [];
+let chartType = 'line';
+let chartLabels = []; // for line chart timepoints
+
+const ctxChart = document.getElementById('co2Chart').getContext('2d');
+let co2Chart = new Chart(ctxChart,{
+  type:chartType,
+  data:{
+    labels:chartLabels,
+    datasets:[{
+      label:'CO₂ Emissions (kg)',
+      data:[],
+      borderColor:'#a855f7',
+      backgroundColor:'rgba(168,85,247,0.2)',
+      tension:0.3,
+      fill:true,
+      pointRadius:5
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#fff'}}},
+    scales:{ y:{ beginAtZero:true, ticks:{ color:"#fff"}, grid:{color:"#333"} },
+             x:{ ticks:{ color:"#fff"}, grid:{color:"#333"}} }
+  }
+});
+
+const inputFieldsDiv = document.getElementById("inputFields");
+document.getElementById("category").addEventListener("change", updateInputFields);
+
+function updateInputFields(){
+  let category = document.getElementById("category").value;
+  inputFieldsDiv.innerHTML="";
+  if(category==="Transport"){
+    inputFieldsDiv.innerHTML = `
+      <input type="number" id="distance" placeholder="Distance (km)">
+      <select id="mode">
+        <option value="car">Car</option>
+        <option value="bus">Bus</option>
+        <option value="train">Train</option>
+        <option value="flight">Flight</option>
+        <option value="bike">Bicycle</option>
+      </select>`;
+  } else if(category==="Electricity"){
+    inputFieldsDiv.innerHTML = `
+      <input type="number" id="kwh" placeholder="Electricity used (kWh)">
+      <select id="source">
+        <option value="grid">Grid Mix</option>
+        <option value="renewable">Renewable</option>
+      </select>`;
+  } else if(category==="Food"){
+    inputFieldsDiv.innerHTML = `
+      <input type="number" id="foodAmount" placeholder="Amount (kg)">
+      <select id="foodType">
+        <option value="beef">Beef</option>
+        <option value="chicken">Chicken</option>
+        <option value="vegetables">Vegetables</option>
+        <option value="dairy">Dairy</option>
+        <option value="grains">Grains</option>
+        <option value="snacks">Snacks</option>
+      </select>`;
+  } else if(category==="Lifestyle"){
+    inputFieldsDiv.innerHTML = `
+      <input type="number" id="items" placeholder="Number of items">
+      <select id="itemType">
+        <option value="clothes">Clothes</option>
+        <option value="electronics">Electronics</option>
+        <option value="travel">Travel</option>
+        <option value="subscriptions">Subscriptions</option>
+        <option value="gadgets">Gadgets</option>
+      </select>`;
+  }
+}
+updateInputFields();
+
+function calculateCO2(){
+  let category = document.getElementById("category").value;
+  let co2 = 0;
+  let timeLabel = new Date().toLocaleTimeString();
+  if(category==="Transport"){
+    let dist = parseFloat(document.getElementById("distance").value)||0;
+    let mode = document.getElementById("mode").value;
+    co2 = dist * factors.Transport[mode];
+  } else if(category==="Electricity"){
+    let kwh = parseFloat(document.getElementById("kwh").value)||0;
+    let src = document.getElementById("source").value;
+    co2 = kwh * factors.Electricity[src];
+  } else if(category==="Food"){
+    let amt = parseFloat(document.getElementById("foodAmount").value)||0;
+    let type = document.getElementById("foodType").value;
+    co2 = amt * factors.Food[type];
+  } else if(category==="Lifestyle"){
+    let items = parseFloat(document.getElementById("items").value)||0;
+    let type = document.getElementById("itemType").value;
+    co2 = items * factors.Lifestyle[type];
+  }
+
+  co2Data[category]+=co2;
+  history.unshift({category, co2:co2.toFixed(2), time:timeLabel});
+  if(history.length>10) history.pop();
+
+  // Update line chart with new timepoint
+  chartLabels.push(timeLabel);
+  co2Chart.data.labels = chartLabels;
+  co2Chart.data.datasets[0].data.push(co2Data[category]);
+  co2Chart.update();
+
+  document.getElementById("outputValue").innerText = co2.toFixed(2)+" kg CO₂";
+  giveFeedback(co2);
+  updateHistory();
+  updateAISuggestion();
+}
+
+function giveFeedback(co2){
+  let emoji=document.getElementById("emoji");
+  let text=document.getElementById("emojiText");
+  let suggestion=document.getElementById("suggestion");
+  if(co2<5){ emoji.innerText="🤩"; text.innerText="Low"; suggestion.innerText="Great job! 🌱"; }
+  else if(co2<20){ emoji.innerText="😐"; text.innerText="Moderate"; suggestion.innerText="Consider small changes. 🪟"; }
+  else { emoji.innerText="☠️"; text.innerText="High"; suggestion.innerText="Big footprint! Try alternatives 🚨"; }
+}
+
+function updateHistory(){
+  let list=document.getElementById("historyList");
+  list.innerHTML="";
+  history.forEach(h=>{
+    let li=document.createElement("li");
+    li.innerText=`${h.co2} kg – ${h.category} – ${h.time}`;
+    list.appendChild(li);
+  });
+}
+
+
+function updateAISuggestion(){
+  let maxCategory = Object.keys(co2Data).reduce((a,b)=> co2Data[a]>co2Data[b]?a:b);
+  let msg="Balanced usage so far!";
+  if(maxCategory==="Transport") msg="🚗 Transport dominates. Try cycling/public transport.";
+  else if(maxCategory==="Electricity") msg="⚡ Electricity is high. Switch to renewables.";
+  else if(maxCategory==="Food") msg="🍔 Food is major. Consider reducing meat and high-impact groceries.";
+  else if(maxCategory==="Lifestyle") msg="🛒 Lifestyle impact high. Buy less, recycle more.";
+  document.getElementById("aiText").innerText=msg;
+}
+
+function resetTracker(){
+  co2Data={ Transport:0, Electricity:0, Food:0, Lifestyle:0 };
+  history=[]; chartLabels=[]; co2Chart.data.labels=[]; co2Chart.data.datasets[0].data=[];
+  co2Chart.update();
+  document.getElementById("outputValue").innerText="-- kg CO₂";
+  document.getElementById("emoji").innerText="🤔";
+  document.getElementById("emojiText").innerText="Waiting for input...";
+  document.getElementById("suggestion").innerText="Enter details to see suggestions.";
+  document.getElementById("aiText").innerText="Want personalized tips to reduce your footprint?";
+  updateHistory();
+}
+
+function toggleChart(){
+  chartType=(chartType==='pie')?'line':'pie';
+  co2Chart.destroy();
+  co2Chart=new Chart(ctxChart,{ 
+    type: chartType,
+    data:{ labels: chartLabels.length? chartLabels : Object.keys(co2Data),
+           datasets:[{ label:"CO₂ Emissions (kg)", data: chartLabels.length? co2Chart.data.datasets[0].data : Object.values(co2Data),
+           backgroundColor:['#a855f7','#3b82f6','#22d3ee','#10b981'],
+           borderColor:'#a855f7',
+           fill:true,
+           tension:0.3,
+           pointRadius:5 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+              plugins:{ legend:{ labels:{ color:'#fff'}}},
+              scales:{ y:{ beginAtZero:true, ticks:{ color:"#fff"}, grid:{color:"#333"}},
+                       x:{ ticks:{ color:"#fff"}, grid:{color:"#333"}} } }
+  });
+}
+
+// Particle Background
+const canvas=document.getElementById('particleCanvas'); const ctx=canvas.getContext('2d'); let particlesArray;
+function initParticles(){ particlesArray=[]; for(let i=0;i<80;i++){ particlesArray.push({
+    x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:Math.random()*3+1,
+    speedX:(Math.random()-0.5)*1.5,speedY:(Math.random()-0.5)*1.5,
+    color:`rgba(168,85,247,${Math.random()})`});}}
+function animateParticles(){ ctx.clearRect(0,0,canvas.width,canvas.height);
+  particlesArray.forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fillStyle=p.color; ctx.fill(); p.x+=p.speedX; p.y+=p.speedY;
+  if(p.x<0||p.x>canvas.width)p.speedX*=-1; if(p.y<0||p.y>canvas.height)p.speedY*=-1; });
+  requestAnimationFrame(animateParticles);}
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; initParticles();}
+window.addEventListener('resize', resizeCanvas); resizeCanvas(); animateParticles();
+</script>
+
+</body>
+</html>
