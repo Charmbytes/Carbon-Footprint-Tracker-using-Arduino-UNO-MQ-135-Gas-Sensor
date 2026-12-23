@@ -1,0 +1,6 @@
+# Local secrets
+public/config.js
+.env
+
+# Python
+__pycache__/
