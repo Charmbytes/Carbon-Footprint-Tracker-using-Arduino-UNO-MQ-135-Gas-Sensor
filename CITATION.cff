@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+title: "Carbon Footprint Tracker using Arduino UNO & MQ-135 Gas Sensor"
+message: "If you use this project, please cite it as below."
+authors:
+  - family-names: "Asnani"
+    given-names: "Pratham"
+  - name: "Charmbytes"
+repository-code: "https://github.com/PrathamAsnani/Carbon-Footprint-Tracker-using-Arduino-UNO-MQ-135-Gas-Sensor"
