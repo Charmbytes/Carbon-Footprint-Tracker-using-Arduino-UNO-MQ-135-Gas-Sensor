@@ -105,6 +105,7 @@ Git ignores `config.js`.
 3. Make one focused change and test it in a browser.
 4. Open a pull request that links the issue.
 
-## Author
+## Authors
 
-[Pratham Asnani](https://github.com/PrathamAsnani)
+- [Pratham Asnani](https://github.com/PrathamAsnani)
+- [Charmbytes](https://github.com/Charmbytes)
